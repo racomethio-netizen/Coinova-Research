@@ -32,6 +32,21 @@ something passes, which would be data snooping.
 
 ## Verified this session
 
+* **Deployed 2026-12-08 10:51 UTC** (owner: "Deploy"): Render dep-dcbu1br… is live, from
+  deploy commit f621152 (source 4ac1f22). It adds the Phase 11 paper trial recorder.
+  * All 20 workers started on the new instance (`guardian` at 10:51:34). No errors after
+    the switchover, no kill-switch record, no orders.
+  * `/api/v1/paper-trial` answers 401 when signed out.
+  * **The overlap of the old and new instances** degraded Redis readiness for about two
+    minutes, as on 8 Dec 10:20; it was ok from 10:54.
+  * **The Guardian leader lock handed over cleanly:** the old instance ran it until
+    10:53:08 and the new one from 10:53:49.
+  * **The trial ledger is still empty, as expected.**
+    * Day 1 is 2026-12-09.
+    * Its record is written after midnight, once the trend rule's own record exists (or
+      at the latest 6 hours later).
+    * The first record is expected in the early hours of 2026-12-10 UTC.
+
 * **2026-12-08: unified brief Phase 11, the simultaneous forex and crypto paper trial**
   (owner: "Phase 11"). **The trial recorder needs the owner's "Deploy"** to run in
   production. It catches up to 14 days from stored data, so deploy before 2026-12-23 to
