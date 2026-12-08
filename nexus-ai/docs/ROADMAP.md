@@ -32,6 +32,38 @@ something passes, which would be data snooping.
 
 ## Verified this session
 
+* **2026-12-08: unified brief Phase 10, historical and out-of-sample test of the
+  integrated system** (owner: "Phase 10"). **Not deployed yet: needs the owner's
+  "Deploy"** (with Phases 7-9; the fixes must go live before crypto paper orders start).
+  No migration.
+  * **Pre-registered** on 28 Nov (commit 018d482) before any run. The report is
+    `docs/research/2026-12-08-system-test-report.md`; the results are
+    `research/backtesting/nexus_backtest/results/system_test_2026-12*.json`.
+  * **Found by reading the code, before the run:** the system as built could not run the
+    one strategy that passed.
+    * Sells were refused as shorts.
+    * The signal compared the target with the wrong holdings.
+    * Each buy opened a new position against the 3-position limit.
+  * **S1, as built:** 3 orders in 8 years and 1,356 days with the kill switch engaged;
+    +12.8%, max drawdown 13.5%.
+  * **S2, fixed (now in production):** **PASS**. +41.6%, Sharpe 1.13, max drawdown 5.2%,
+    tracking error 0.0125, and every leakage check (L1-L5) passes.
+    * About 4% a year: most of the book is cash under the 30% cap.
+    * Flat since April 2025 (+0.8%).
+    * It needs about 4 losing-streak resets a year from the owner.
+  * **Tests:**
+    * `scripts/test.sh`: ruff and mypy clean, **1230 passed** (31 deselected);
+    * `scripts/e2e.sh`: **15 passed**.
+  * **Owner decisions:**
+    * keep or exempt the losing-streak pause for the swing allocation;
+    * "Deploy";
+    * Phase 11, simultaneous paper trading.
+  * **Re-run commands:**
+    * `python -m nexus_backtest.system_bt run --daily DIR --variants S0,S1,S2 --out FILE`
+    * `python -m nexus_backtest.system_bt leakage --daily DIR --fx DIR --crypto-5m DIR
+      --out FILE`
+    * `python -m nexus_backtest.system_bt report --inputs ... --out FILE --md FILE`
+
 * **2026-11-28: unified brief Phase 9, the command centre** (owner: "Phase 9").
   **Not deployed yet: needs the owner's "Deploy"** (with Phases 7 and 8). No migration.
   * **Audit:** all 12 dashboard elements of brief section J already had a data source,

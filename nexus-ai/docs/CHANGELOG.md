@@ -2,6 +2,36 @@
 
 Newest first. Architectural decisions: docs/PLATFORM_ARCHITECTURE.md (ADR log).
 
+## 2026-12-08
+
+- **Unified brief Phase 10: historical and out-of-sample test of the integrated system**
+  (owner: "Phase 10"). Pre-registered on 28 Nov before any run
+  (`docs/research/2026-11-28-system-test-preregistration.md`); report in
+  `docs/research/2026-12-08-system-test-report.md`.
+  * **Harness:** `nexus_backtest.system_bt` replays 2018-2026 Binance daily data through
+    the production decision path:
+    * the forward-test targets, the swing band rule and `orchestrate`;
+    * `proposal_for`, `approve` and the `execute` rules;
+    * the paper trader: fills, positions, risk state, losing streak, 5% drawdown kill
+      switch and the owner model.
+  * **As built (S1), the system could not run the strategy that passed:** 3 orders in 8
+    years, every sell refused as a short, increases blocked by the position limit, and
+    1,356 days with the kill switch engaged. +12.8%, max drawdown 13.5%.
+  * **Fixed in production (S2), with tests:**
+    * a swing sell is a reduction, not a short; only the market switch OFF or the kill
+      switch stops it;
+    * the signal compares the target with the paper book's holdings;
+    * an allocation is one position per coin.
+  * **S2 result: PASS.** +41.6%, Sharpe 1.13, max drawdown 5.2%, tracking error 0.0125;
+    the leakage checks L1-L5 all pass.
+  * **But:**
+    * about 4% a year, because at least 70% of the book is cash (the 30% cap);
+    * flat since the authors' sample ended (April 2025 to November 2026: +0.8%);
+    * the losing-streak pause needs an owner reset about 4 times a year (32 in 8 years);
+      without resets the system stops.
+  * **Tests:** `scripts/test.sh` ruff and mypy clean, 1230 passed; `scripts/e2e.sh`
+    15 passed.
+
 ## 2026-11-28
 
 - **Unified brief Phase 9: the command centre, an integrated dashboard** (owner:

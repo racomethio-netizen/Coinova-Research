@@ -1,0 +1,382 @@
+{
+  "run_at": "2026-12-08T06:57:08.304612+00:00",
+  "code_check": {
+    "swing_sell_with_entries_blocked": "SELL",
+    "swing_signal": "production swing_side",
+    "commit": "c780da0"
+  },
+  "L1": {
+    "modules": {
+      "fx_scalp_pullback": {
+        "symbol": "EURUSD",
+        "cuts": [
+          {
+            "cut": "2024-03-01",
+            "signals_compared": 344,
+            "identical": true
+          },
+          {
+            "cut": "2024-07-09",
+            "signals_compared": 448,
+            "identical": true
+          },
+          {
+            "cut": "2024-11-17",
+            "signals_compared": 568,
+            "identical": true
+          },
+          {
+            "cut": "2025-03-27",
+            "signals_compared": 670,
+            "identical": true
+          },
+          {
+            "cut": "2025-08-05",
+            "signals_compared": 793,
+            "identical": true
+          },
+          {
+            "cut": "2025-12-13",
+            "signals_compared": 908,
+            "identical": true
+          },
+          {
+            "cut": "2026-04-23",
+            "signals_compared": 1021,
+            "identical": true
+          },
+          {
+            "cut": "2026-09-01",
+            "signals_compared": 1133,
+            "identical": true
+          }
+        ],
+        "pass": true
+      },
+      "fx_intraday_breakout": {
+        "symbol": "EURUSD",
+        "cuts": [
+          {
+            "cut": "2024-03-01",
+            "signals_compared": 78,
+            "identical": true
+          },
+          {
+            "cut": "2024-07-09",
+            "signals_compared": 104,
+            "identical": true
+          },
+          {
+            "cut": "2024-11-17",
+            "signals_compared": 130,
+            "identical": true
+          },
+          {
+            "cut": "2025-03-27",
+            "signals_compared": 151,
+            "identical": true
+          },
+          {
+            "cut": "2025-08-05",
+            "signals_compared": 183,
+            "identical": true
+          },
+          {
+            "cut": "2025-12-13",
+            "signals_compared": 224,
+            "identical": true
+          },
+          {
+            "cut": "2026-04-23",
+            "signals_compared": 248,
+            "identical": true
+          },
+          {
+            "cut": "2026-09-01",
+            "signals_compared": 283,
+            "identical": true
+          }
+        ],
+        "pass": true
+      },
+      "fx_swing_trend": {
+        "symbol": "EURUSD",
+        "cuts": [
+          {
+            "cut": "2024-03-01",
+            "signals_compared": 2,
+            "identical": true
+          },
+          {
+            "cut": "2024-07-09",
+            "signals_compared": 6,
+            "identical": true
+          },
+          {
+            "cut": "2024-11-17",
+            "signals_compared": 14,
+            "identical": true
+          },
+          {
+            "cut": "2025-03-27",
+            "signals_compared": 17,
+            "identical": true
+          },
+          {
+            "cut": "2025-08-05",
+            "signals_compared": 27,
+            "identical": true
+          },
+          {
+            "cut": "2025-12-13",
+            "signals_compared": 32,
+            "identical": true
+          },
+          {
+            "cut": "2026-04-23",
+            "signals_compared": 39,
+            "identical": true
+          },
+          {
+            "cut": "2026-09-01",
+            "signals_compared": 41,
+            "identical": true
+          }
+        ],
+        "pass": true
+      },
+      "crypto_scalp_volume": {
+        "symbol": "BTCUSDT",
+        "cuts": [
+          {
+            "cut": "2024-03-01",
+            "signals_compared": 19,
+            "identical": true
+          },
+          {
+            "cut": "2024-07-09",
+            "signals_compared": 19,
+            "identical": true
+          },
+          {
+            "cut": "2024-11-17",
+            "signals_compared": 24,
+            "identical": true
+          },
+          {
+            "cut": "2025-03-27",
+            "signals_compared": 27,
+            "identical": true
+          },
+          {
+            "cut": "2025-08-05",
+            "signals_compared": 27,
+            "identical": true
+          },
+          {
+            "cut": "2025-12-13",
+            "signals_compared": 27,
+            "identical": true
+          },
+          {
+            "cut": "2026-04-23",
+            "signals_compared": 29,
+            "identical": true
+          },
+          {
+            "cut": "2026-09-01",
+            "signals_compared": 30,
+            "identical": true
+          }
+        ],
+        "pass": true
+      },
+      "crypto_breakout_retest": {
+        "symbol": "BTCUSDT",
+        "cuts": [
+          {
+            "cut": "2024-03-01",
+            "signals_compared": 10,
+            "identical": true
+          },
+          {
+            "cut": "2024-07-09",
+            "signals_compared": 15,
+            "identical": true
+          },
+          {
+            "cut": "2024-11-17",
+            "signals_compared": 16,
+            "identical": true
+          },
+          {
+            "cut": "2025-03-27",
+            "signals_compared": 16,
+            "identical": true
+          },
+          {
+            "cut": "2025-08-05",
+            "signals_compared": 23,
+            "identical": true
+          },
+          {
+            "cut": "2025-12-13",
+            "signals_compared": 27,
+            "identical": true
+          },
+          {
+            "cut": "2026-04-23",
+            "signals_compared": 33,
+            "identical": true
+          },
+          {
+            "cut": "2026-09-01",
+            "signals_compared": 37,
+            "identical": true
+          }
+        ],
+        "pass": true
+      }
+    },
+    "pass": true
+  },
+  "L2": {
+    "cuts": [
+      {
+        "cut": "2019-06-30",
+        "days": 323,
+        "identical": true
+      },
+      {
+        "cut": "2020-03-12",
+        "days": 579,
+        "identical": true
+      },
+      {
+        "cut": "2021-01-15",
+        "days": 888,
+        "identical": true
+      },
+      {
+        "cut": "2021-11-10",
+        "days": 1187,
+        "identical": true
+      },
+      {
+        "cut": "2022-06-18",
+        "days": 1407,
+        "identical": true
+      },
+      {
+        "cut": "2023-09-01",
+        "days": 1847,
+        "identical": true
+      },
+      {
+        "cut": "2024-08-05",
+        "days": 2186,
+        "identical": true
+      },
+      {
+        "cut": "2025-10-10",
+        "days": 2617,
+        "identical": true
+      }
+    ],
+    "pass": true
+  },
+  "L3": {
+    "cuts": [
+      {
+        "cut": "2019-06-30",
+        "identical": true,
+        "detail": "323 days and 137 orders identical"
+      },
+      {
+        "cut": "2020-03-12",
+        "identical": true,
+        "detail": "579 days and 238 orders identical"
+      },
+      {
+        "cut": "2021-01-15",
+        "identical": true,
+        "detail": "888 days and 362 orders identical"
+      },
+      {
+        "cut": "2021-11-10",
+        "identical": true,
+        "detail": "1187 days and 475 orders identical"
+      },
+      {
+        "cut": "2022-06-18",
+        "identical": true,
+        "detail": "1407 days and 567 orders identical"
+      },
+      {
+        "cut": "2023-09-01",
+        "identical": true,
+        "detail": "1847 days and 740 orders identical"
+      },
+      {
+        "cut": "2024-08-05",
+        "identical": true,
+        "detail": "2186 days and 844 orders identical"
+      },
+      {
+        "cut": "2025-10-10",
+        "identical": true,
+        "detail": "2617 days and 996 orders identical"
+      }
+    ],
+    "pass": true
+  },
+  "L4": {
+    "cuts": [
+      {
+        "cut": "2019-06-30",
+        "identical": true,
+        "detail": "323 days and 137 orders identical"
+      },
+      {
+        "cut": "2020-03-12",
+        "identical": true,
+        "detail": "579 days and 238 orders identical"
+      },
+      {
+        "cut": "2021-01-15",
+        "identical": true,
+        "detail": "888 days and 362 orders identical"
+      },
+      {
+        "cut": "2021-11-10",
+        "identical": true,
+        "detail": "1187 days and 475 orders identical"
+      },
+      {
+        "cut": "2022-06-18",
+        "identical": true,
+        "detail": "1407 days and 567 orders identical"
+      },
+      {
+        "cut": "2023-09-01",
+        "identical": true,
+        "detail": "1847 days and 740 orders identical"
+      },
+      {
+        "cut": "2024-08-05",
+        "identical": true,
+        "detail": "2186 days and 844 orders identical"
+      },
+      {
+        "cut": "2025-10-10",
+        "identical": true,
+        "detail": "2617 days and 996 orders identical"
+      }
+    ],
+    "pass": true
+  },
+  "L5": {
+    "orders": 1201,
+    "pass": true
+  }
+}
