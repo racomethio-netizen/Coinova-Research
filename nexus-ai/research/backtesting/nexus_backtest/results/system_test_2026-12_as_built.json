@@ -1,0 +1,285 @@
+{
+  "run_at": "2026-12-08T06:53:33.036531+00:00",
+  "preregistration": "docs/research/2026-11-28-system-test-preregistration.md",
+  "code_check": {
+    "swing_sell_with_entries_blocked": "NO_TRADE",
+    "swing_signal": "harness copy of the band rule (production has no pure helper yet)",
+    "commit": "6f6b952"
+  },
+  "data": {
+    "files_verified": 266,
+    "first_day": "2018-08-12",
+    "last_day": "2026-11-22"
+  },
+  "variants": {
+    "S0": {
+      "periods": {
+        "full": {
+          "from": "2018-08-12",
+          "to": "2026-11-22",
+          "return": 1.9734,
+          "cagr": 0.1405,
+          "sharpe": 1.11,
+          "max_drawdown": 0.1562
+        },
+        "first_half": {
+          "from": "2018-08-12",
+          "to": "2022-10-01",
+          "return": 1.1559,
+          "cagr": 0.2038,
+          "sharpe": 1.5,
+          "max_drawdown": 0.1375
+        },
+        "second_half": {
+          "from": "2022-10-02",
+          "to": "2026-11-22",
+          "return": 0.3792,
+          "cagr": 0.0806,
+          "sharpe": 0.69,
+          "max_drawdown": 0.149
+        },
+        "nexus_unseen": {
+          "from": "2022-11-14",
+          "to": "2024-11-13",
+          "return": 0.4433,
+          "cagr": 0.2011,
+          "sharpe": 1.35,
+          "max_drawdown": 0.1135
+        },
+        "after_authors": {
+          "from": "2025-04-01",
+          "to": "2026-11-22",
+          "return": 0.0018,
+          "cagr": 0.0011,
+          "sharpe": 0.06,
+          "max_drawdown": 0.149
+        }
+      },
+      "orders": 1817,
+      "costs_usd": 1834.8,
+      "final_equity": 29734.08
+    },
+    "S1": {
+      "periods": {
+        "full": {
+          "from": "2018-08-12",
+          "to": "2026-11-22",
+          "return": 0.1282,
+          "cagr": 0.0147,
+          "sharpe": 0.26,
+          "max_drawdown": 0.1354,
+          "tracking_error": 0.233,
+          "orders": 3,
+          "kill_days": 1356
+        },
+        "first_half": {
+          "from": "2018-08-12",
+          "to": "2022-10-01",
+          "return": 0.04,
+          "cagr": 0.0095,
+          "sharpe": 0.2,
+          "max_drawdown": 0.1279,
+          "tracking_error": 0.1632,
+          "orders": 3,
+          "kill_days": 375
+        },
+        "second_half": {
+          "from": "2022-10-02",
+          "to": "2026-11-22",
+          "return": 0.0848,
+          "cagr": 0.0198,
+          "sharpe": 0.32,
+          "max_drawdown": 0.1354,
+          "tracking_error": 0.3027,
+          "orders": 0,
+          "kill_days": 981
+        },
+        "nexus_unseen": {
+          "from": "2022-11-14",
+          "to": "2024-11-13",
+          "return": 0.1686,
+          "cagr": 0.0809,
+          "sharpe": 1.39,
+          "max_drawdown": 0.0539,
+          "tracking_error": 0.1882,
+          "orders": 0,
+          "kill_days": 492
+        },
+        "after_authors": {
+          "from": "2025-04-01",
+          "to": "2026-11-22",
+          "return": -0.0368,
+          "cagr": -0.0225,
+          "sharpe": -0.25,
+          "max_drawdown": 0.1354,
+          "tracking_error": 0.4277,
+          "orders": 0,
+          "kill_days": 411
+        }
+      },
+      "events": {
+        "kill_switch_engaged": 194,
+        "owner_cleared_kill_switch": 193
+      },
+      "first_events": [
+        {
+          "date": "2021-05-19",
+          "event": "kill_switch_engaged",
+          "why": "trader: drawdown 7.49% at the day's low"
+        },
+        {
+          "date": "2021-05-26",
+          "event": "owner_cleared_kill_switch"
+        },
+        {
+          "date": "2021-05-26",
+          "event": "kill_switch_engaged",
+          "why": "trader: drawdown 5.03% at the open"
+        },
+        {
+          "date": "2021-06-02",
+          "event": "owner_cleared_kill_switch"
+        },
+        {
+          "date": "2021-06-02",
+          "event": "kill_switch_engaged",
+          "why": "trader: drawdown 5.39% at the open"
+        },
+        {
+          "date": "2021-06-09",
+          "event": "owner_cleared_kill_switch"
+        },
+        {
+          "date": "2021-06-09",
+          "event": "kill_switch_engaged",
+          "why": "trader: drawdown 6.12% at the open"
+        },
+        {
+          "date": "2021-06-16",
+          "event": "owner_cleared_kill_switch"
+        },
+        {
+          "date": "2021-06-16",
+          "event": "kill_switch_engaged",
+          "why": "trader: drawdown 5.52% at the day's low"
+        },
+        {
+          "date": "2021-06-23",
+          "event": "owner_cleared_kill_switch"
+        },
+        {
+          "date": "2021-06-23",
+          "event": "kill_switch_engaged",
+          "why": "trader: drawdown 7.08% at the open"
+        },
+        {
+          "date": "2021-06-30",
+          "event": "owner_cleared_kill_switch"
+        }
+      ],
+      "blocks": {
+        "days the risk state blocked entries": 1346,
+        "days with the kill switch engaged": 1343,
+        "orchestrator: kill switch engaged; risk state does not allow new entries": 633,
+        "orchestrator: spot crypto cannot sell short": 299,
+        "execute: the book is already at or beyond the target": 153,
+        "risk book: open_positions": 136,
+        "orchestrator: 24-hour volume below 20 million USDT": 1
+      },
+      "costs_usd": 0.26,
+      "orders": 3,
+      "final_equity": 11281.7,
+      "time_in_market": {
+        "BTCUSDT": 0.998,
+        "ETHUSDT": 0.998
+      },
+      "l5_fills_after_decision": true
+    },
+    "S1_never": {
+      "periods": {
+        "full": {
+          "from": "2018-08-12",
+          "to": "2026-11-22",
+          "return": 0.1282,
+          "cagr": 0.0147,
+          "sharpe": 0.26,
+          "max_drawdown": 0.1354,
+          "tracking_error": 0.233,
+          "orders": 3,
+          "kill_days": 2014
+        },
+        "first_half": {
+          "from": "2018-08-12",
+          "to": "2022-10-01",
+          "return": 0.04,
+          "cagr": 0.0095,
+          "sharpe": 0.2,
+          "max_drawdown": 0.1279,
+          "tracking_error": 0.1632,
+          "orders": 3,
+          "kill_days": 501
+        },
+        "second_half": {
+          "from": "2022-10-02",
+          "to": "2026-11-22",
+          "return": 0.0848,
+          "cagr": 0.0198,
+          "sharpe": 0.32,
+          "max_drawdown": 0.1354,
+          "tracking_error": 0.3027,
+          "orders": 0,
+          "kill_days": 1513
+        },
+        "nexus_unseen": {
+          "from": "2022-11-14",
+          "to": "2024-11-13",
+          "return": 0.1686,
+          "cagr": 0.0809,
+          "sharpe": 1.39,
+          "max_drawdown": 0.0539,
+          "tracking_error": 0.1882,
+          "orders": 0,
+          "kill_days": 731
+        },
+        "after_authors": {
+          "from": "2025-04-01",
+          "to": "2026-11-22",
+          "return": -0.0368,
+          "cagr": -0.0225,
+          "sharpe": -0.25,
+          "max_drawdown": 0.1354,
+          "tracking_error": 0.4277,
+          "orders": 0,
+          "kill_days": 601
+        }
+      },
+      "events": {
+        "kill_switch_engaged": 1
+      },
+      "first_events": [
+        {
+          "date": "2021-05-19",
+          "event": "kill_switch_engaged",
+          "why": "trader: drawdown 7.49% at the day's low"
+        }
+      ],
+      "blocks": {
+        "days the risk state blocked entries": 2015,
+        "days with the kill switch engaged": 2013,
+        "orchestrator: kill switch engaged; risk state does not allow new entries": 862,
+        "orchestrator: spot crypto cannot sell short": 187,
+        "risk book: open_positions": 132,
+        "execute: the book is already at or beyond the target": 40,
+        "orchestrator: 24-hour volume below 20 million USDT": 1
+      },
+      "costs_usd": 0.26,
+      "orders": 3,
+      "final_equity": 11281.7,
+      "time_in_market": {
+        "BTCUSDT": 0.998,
+        "ETHUSDT": 0.998
+      },
+      "l5_fills_after_decision": true
+    }
+  }
+}
