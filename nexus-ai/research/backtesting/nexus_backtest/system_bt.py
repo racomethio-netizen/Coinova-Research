@@ -72,6 +72,9 @@ class Variant:
     # entry blocker blocked it too. The orchestrator has been fixed since, so S1 applies
     # that old rule here; ``as_built_check`` shows it reproduces the recorded S1 run.
     as_built_orchestrator: bool = False
+    # Share of the book allowed in spot crypto (the owner's mandate, 30% today; the code's
+    # ceiling is 50%). Varied only in the owner's sensitivity table, never in the gates.
+    spot_share: float = 0.30
 
 
 VARIANTS = {
@@ -81,6 +84,9 @@ VARIANTS = {
     "S2x2": Variant("S2x2", True, True, cost_multiplier=2.0),
     "S2_never": Variant("S2_never", True, True, owner_clears=False),
     "S3": Variant("S3", True, True, reductions_under_kill=True),
+    # The owner's allocation table (sensitivity, not a test): S2 at other spot shares.
+    "S2_40": Variant("S2_40", True, True, spot_share=0.40),
+    "S2_50": Variant("S2_50", True, True, spot_share=0.50),
 }
 
 
@@ -191,7 +197,7 @@ def run_system(bars: dict[str, pd.DataFrame], var: Variant) -> dict[str, Any]:
     from nexus_risk.state import RiskInputs, derive, entries_allowed
     from nexus_risk.streak import StreakState, record_trade, risk_multiplier
 
-    rs = RiskSettings()
+    rs = RiskSettings(max_portfolio_exposure=Decimal(repr(var.spot_share)))
     lim = pb.Limits.from_settings(rs)
     fw = simulate(bars, SimConfig(), start=START, initial=INITIAL)      # the forward test
     targets, fw_w = fw.extra["targets"], fw.weights
@@ -260,7 +266,7 @@ def run_system(bars: dict[str, pd.DataFrame], var: Variant) -> dict[str, Any]:
                                        Decimal(repr(eq_now)), Decimal(repr(week0)),
                                        Decimal(repr(peak)), positions, True, "simulated"),),
                            now)
-            sleeve = SPOT_SHARE * eq_now / len(SYMBOLS)
+            sleeve = var.spot_share * eq_now / len(SYMBOLS)
             pause = False
             todo: list[tuple[str, int, float]] = []
             for s in SYMBOLS:
@@ -364,7 +370,7 @@ def run_system(bars: dict[str, pd.DataFrame], var: Variant) -> dict[str, Any]:
         if peak > 0 and (peak - eq_low) / peak >= float(rs.max_drawdown) and not kill:
             engage(day, f"trader: drawdown {(peak - eq_low) / peak:.2%} at the day's low")
         peak = max(peak, eq_close)
-        sleeve_c = SPOT_SHARE * eq_close / len(SYMBOLS)
+        sleeve_c = var.spot_share * eq_close / len(SYMBOLS)
         out_days.append({"date": str(day.date()), "equity": eq_close, "kill": kill,
                          **{f"w_{s}": sim.qty(s) * px_close[s] / sleeve_c if sleeve_c > 0
                             else 0.0 for s in SYMBOLS},
