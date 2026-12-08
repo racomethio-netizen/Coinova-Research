@@ -32,6 +32,34 @@ something passes, which would be data snooping.
 
 ## Verified this session
 
+* **Deployed 2026-12-08 10:19 UTC** (owner: "Deploy"): Render dep-dcbti7m… is live, from
+  deploy commit 8a432c6 (source ad6eb8a). It adds Phases 7-10: execution adapters, the
+  Guardian, the command centre, and the three system fixes.
+  * Migration 0026 (`execution_intents`) was applied in the pre-deploy step.
+  * All 20 workers started, including `guardian` (10:19:38). No crashes and no kill switch
+    (no engage record at all).
+  * New endpoints (`/execution`, `/guardian`, `/command-center`) answer 401 when signed
+    out; the new pages load.
+  * **The overlap of the old and new instances (about 10:20 to 10:22)** pushed both
+    connection limits:
+    * Redis reached its 50 clients: readiness was degraded and depth-stream writes failed;
+    * the Supabase session pooler reached its 15 clients: one orchestrator cycle failed.
+    * The Guardian alerted "database unreachable" (critical) and recorded the recovery at
+      10:22.
+    * The old instance's notifier received two `guardian_alert` entries and dropped them as
+      an unknown type; this happens only during the overlap.
+    * Everything was clean from 10:22: readiness ok, no errors.
+  * **The Guardian since:** overall "warn", with one problem: no forex data while the forex
+    market is open (the Exness programs on the PC are not running).
+  * **Switches:** crypto is PAPER (its default; the owner never set it); forex and gold are
+    RESEARCH.
+    * The trend rule's targets are 0% for BTC and ETH (out of the market since the forward
+      test began on 24 Nov), so there are no orders yet.
+    * When a target rises, the fixed path sizes the order from the paper book.
+  * **Follow-up worth doing:** every deploy will raise a "database unreachable" Guardian
+    alert during the overlap. This could be softened by confirming database failures over
+    2 runs; it is not done yet.
+
 * **2026-12-08: unified brief Phase 10, historical and out-of-sample test of the
   integrated system** (owner: "Phase 10"). **Not deployed yet: needs the owner's
   "Deploy"** (with Phases 7-9; the fixes must go live before crypto paper orders start).
