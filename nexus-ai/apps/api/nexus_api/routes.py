@@ -867,6 +867,36 @@ async def command_center(s: Session = Depends(db),
     return doc
 
 
+@router.get("/paper-trial")
+async def paper_trial_status(s: Session = Depends(db)) -> dict[str, Any]:
+    """The Phase 11 paper trial (pre-registered 8 Dec 2026): its protocol, the daily
+    records so far and the gates so far. Paper and demo only."""
+    from nexus_api import paper_trial as pt
+
+    def load() -> list[dict[str, Any]]:
+        return [dict(r) for r in s.scalars(select(models.ForwardTestEvent.data).where(
+            models.ForwardTestEvent.run == pt.RUN, models.ForwardTestEvent.kind == "day")
+            .order_by(models.ForwardTestEvent.key))]
+
+    recs = await asyncio.to_thread(load)
+    today = utcnow().date()
+    return {"protocol": {"run": pt.RUN, "start": pt.START.isoformat(),
+                         "last_day": pt.last_day().isoformat(), "days": pt.DAYS,
+                         "checkpoints": list(pt.CHECKPOINTS),
+                         "preregistration": "docs/research/2026-12-08-paper-trial-"
+                                            "preregistration.md"},
+            "started": today > pt.START, "trial_day": max(0, min(pt.DAYS, pt.trial_day(today))),
+            "evaluation": pt.evaluate(recs, today),
+            "records": [{"day": r["day"], "trial_day": r.get("trial_day"),
+                         "crypto_equity": r["crypto"].get("equity"),
+                         "book_weights": r["crypto"].get("book_weights"),
+                         "rule_weights": r["crypto"].get("rule_weights"),
+                         "fills": r["crypto"].get("fills"),
+                         "forex_demo_equity": r["forex_demo"].get("equity"),
+                         "forex_synced_hours": r["forex_demo"].get("synced_hours"),
+                         "integrity": r.get("integrity")} for r in recs[-60:]]}
+
+
 @router.get("/guardian")
 async def guardian(s: Session = Depends(db), redis: Any = Depends(redis_dep),
                    settings: Settings = Depends(settings_dep)) -> dict[str, Any]:

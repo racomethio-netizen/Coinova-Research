@@ -355,10 +355,14 @@ async def serve(settings: Settings, stop: asyncio.Event) -> None:
     engine = make_engine(settings.database_url.get_secret_value(), pooled=False)
     factory = make_session_factory(engine)
     redis = connect_redis(settings.redis_url.get_secret_value(), max_connections=1)
+    from nexus_api import paper_trial
+
     instance = uuid.uuid4().hex
     last_state: dict[str, Any] | None = None
+    last_trial: datetime | None = None
     try:
         while not stop.is_set():
+            rep = None
             try:
                 rep = await step(factory, redis, settings, instance, last_state=last_state)
                 last_state = rep["state"] if rep is not None else None
@@ -368,6 +372,17 @@ async def serve(settings: Settings, stop: asyncio.Event) -> None:
                                        if c["status"] != g.OK][:10])
             except Exception as exc:
                 log.error("guardian_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+            now = utcnow()
+            # The Phase 11 paper trial's daily record (the leader only; append-only).
+            if rep is not None and (last_trial is None
+                                    or now - last_trial >= paper_trial.CHECK_EVERY):
+                last_trial = now
+                try:
+                    await paper_trial.step(factory, redis,
+                                           float(settings.risk.max_portfolio_exposure), now)
+                except Exception as exc:
+                    log.error("paper_trial_failed",
+                              error=f"{type(exc).__name__}: {exc}"[:300])
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), timeout=INTERVAL)
     finally:

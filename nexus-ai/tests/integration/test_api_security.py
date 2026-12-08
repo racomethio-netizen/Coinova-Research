@@ -67,7 +67,7 @@ GET_ROUTES = ["/api/v1/overview", "/api/v1/portfolio", "/api/v1/exchanges", "/ap
               "/api/v1/trading-bot", "/api/v1/strategy-modules",
               "/api/v1/intelligence/markets", "/api/v1/orchestrator",
               "/api/v1/portfolio-risk", "/api/v1/execution", "/api/v1/guardian",
-              "/api/v1/command-center"]
+              "/api/v1/command-center", "/api/v1/paper-trial"]
 
 
 @pytest.mark.parametrize("path", GET_ROUTES)
@@ -1602,3 +1602,108 @@ def test_guardian_alerts_once_and_engages_the_kill_switch_at_the_drawdown_pause(
     with transaction(factory) as s:
         repo.record_audit(s, actor="user:1", action="kill_switch_cleared",
                           details={"reason": "test end"})
+
+
+def test_paper_trial_records_each_closed_day_once_from_the_stored_data(
+        client: TestClient, migrated_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    import asyncio
+    import uuid
+    from datetime import datetime, timedelta
+    from decimal import Decimal as D
+
+    import redis.asyncio as aioredis
+    from nexus_api import mt5_demo
+    from nexus_api import paper_trial as pt
+    from nexus_backtest import trend_paper
+    from nexus_db import repo
+    from sqlalchemy import text
+
+    tag = uuid.uuid4().hex[:6]               # forward_test_events is append-only
+    monkeypatch.setattr(pt, "RUN", f"test-trial-{tag}")
+    monkeypatch.setattr(trend_paper, "RUN", f"test-trend-{tag}")
+    url = os.environ["NEXUS_TEST_REDIS_URL"]
+    r = sync_redis.Redis.from_url(url)
+    r.delete(mt5_demo.EQUITY_KEY, mt5_demo.STATUS_KEY)
+    factory = make_session_factory(migrated_engine)
+    day = pt.START + timedelta(days=1)                       # trial day 2
+    start, end = pt.day_bounds(day)
+    with transaction(factory) as s:
+        owner = s.scalar(select(models.User.id).where(models.User.role == "owner"))
+        ex = repo.exchange_id(s, "binance")
+        pid = repo.upsert_trading_pair(
+            s, exchange_id=ex, symbol="BTC/USDT", exchange_symbol="BTCUSDT", base="BTC",
+            quote="USDT", price_tick=D("0.01"), amount_step=D("0.00001"), min_amount=None,
+            min_notional=None, maker_fee=None, taker_fee=None, synced_at=start)
+        repo.upsert_candles(s, pid, "5m", [repo.CandleRow(end - timedelta(minutes=5),
+                                                          D(60000), D(60100), D(59900),
+                                                          D(60000), D(10))])
+        port = models.Portfolio(user_id=owner, name="main", mode="paper",
+                                initial_capital=D(10_000))
+        s.add(port)
+        s.flush()
+        for at, eq in ((start - timedelta(minutes=1), D(10_000)),
+                       (end - timedelta(minutes=2), D(10_150))):
+            s.add(models.PerformanceSnapshot(
+                portfolio_id=port.id, mode="paper", captured_at=at, equity=eq, cash=eq,
+                exposure=D(0), realized_pnl=D(0), unrealized_pnl=D(0), fees_paid=D(0),
+                peak_equity=eq, drawdown=D(0), open_positions=1))
+        s.add(models.Position(portfolio_id=port.id, mode="paper", exchange_id=ex, pair_id=pid,
+                              base_asset="BTC", status="open", quantity=D("0.015"),
+                              avg_entry_price=D(60000), cost_basis=D(900),
+                              opened_at=start))
+        order = models.Order(portfolio_id=port.id, mode="paper", exchange_id=ex, pair_id=pid,
+                             client_order_id=f"test-{tag}", side="buy", order_type="market",
+                             amount=D("0.005"), purpose="entry", status="filled",
+                             details={"intent": "nxOtest"})
+        s.add(order)
+        s.flush()
+        s.add(models.Trade(order_id=order.id, mode="paper", exchange_trade_id=f"t-{tag}",
+                           price=D(60000), amount=D("0.005"),
+                           executed_at=end + timedelta(minutes=5)))   # after midnight
+        s.add(models.ForwardTestEvent(run=f"test-trend-{tag}", symbol="PORTFOLIO", kind="day",
+                                      key=day.isoformat(), at=start,
+                                      data={"equity": 10_010, "weights": {"BTCUSDT": 0.4,
+                                                                          "ETHUSDT": 0.0},
+                                            "targets": {"BTCUSDT": 0.4, "ETHUSDT": 0.0}}))
+    for h in range(0, 24, 6):
+        t = start + timedelta(hours=h)
+        r.zadd(mt5_demo.EQUITY_KEY, {json.dumps({"t": t.isoformat(), "equity": str(10_000 + h),
+                                                 "balance": "10000"}): int(t.timestamp())})
+    r.set(mt5_demo.STATUS_KEY, json.dumps({"currency": "USD"}))
+
+    async def run(now: datetime) -> list[str]:
+        red = aioredis.from_url(url)
+        try:
+            return await pt.step(factory, red, 0.30, now)
+        finally:
+            await red.aclose()
+
+    early = pt.day_bounds(pt.START)[1] + timedelta(hours=1)
+    assert asyncio.run(run(early)) == []        # day 1 waits up to 6 h for its trend record
+    later = end + timedelta(hours=7)
+    assert asyncio.run(run(later)) == [pt.START.isoformat(), day.isoformat()]
+    assert asyncio.run(run(later)) == []        # written once, never rewritten
+    with migrated_engine.begin() as c:
+        rec = c.execute(text("SELECT data FROM forward_test_events WHERE run = :r AND key = :k"),
+                        {"r": f"test-trial-{tag}", "k": day.isoformat()}).scalar_one()
+    cr = rec["crypto"]
+    assert cr["equity"] == "10150.00000000" or D(cr["equity"]) == D(10_150)
+    assert cr["positions"][0]["quantity"] in ("0.010", "0.01000000", "0.0100000000") or \
+        D(cr["positions"][0]["quantity"]) == D("0.010")              # 0.015 - later buy
+    assert cr["book_weights"]["BTCUSDT"] == round(600 / (0.3 * 10_150 / 2), 6)
+    assert cr["rule_weights"] == {"BTCUSDT": 0.4, "ETHUSDT": 0.0}
+    assert rec["forex_demo"]["equity"] == "10018" and rec["forex_demo"]["synced_hours"] == 4
+    assert rec["integrity"]["entries_without_approval"] == 0
+    assert rec["combined_equity_usd"] is not None
+    login(client)
+    got = client.get("/api/v1/paper-trial").json()
+    assert got["protocol"]["days"] == 180 and got["evaluation"]["days_recorded"] == 2
+    assert got["evaluation"]["forex_demo"]["observation_only"] is True
+    r.delete(mt5_demo.EQUITY_KEY, mt5_demo.STATUS_KEY)
+    with migrated_engine.begin() as c:
+        c.execute(text("DELETE FROM trades"))
+        c.execute(text("DELETE FROM orders"))
+        c.execute(text("DELETE FROM positions"))
+        c.execute(text("DELETE FROM performance_snapshots"))
+        c.execute(text("DELETE FROM portfolios WHERE mode = 'paper'"))
+        c.execute(text("DELETE FROM market_candles WHERE pair_id = :p"), {"p": pid})

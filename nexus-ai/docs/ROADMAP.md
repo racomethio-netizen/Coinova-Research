@@ -32,6 +32,34 @@ something passes, which would be data snooping.
 
 ## Verified this session
 
+* **2026-12-08: unified brief Phase 11, the simultaneous forex and crypto paper trial**
+  (owner: "Phase 11"). **The trial recorder needs the owner's "Deploy"** to run in
+  production. It catches up to 14 days from stored data, so deploy before 2026-12-23 to
+  keep day 1.
+  * **Pre-registered:** `docs/research/2026-12-08-paper-trial-preregistration.md`.
+    * Dates: 180 days from 2026-12-09; checkpoints at day 90 (2027-03-08) and day 180
+      (2027-06-06).
+    * Crypto: the deployed system. Forex and gold: the Exness demo plans, observation only.
+    * Gates G1-G6 are judged at day 180.
+  * **Built:**
+    * `nexus_api.paper_trial`: the daily append-only record, written by the Guardian
+      worker;
+    * `GET /api/v1/paper-trial`;
+    * a *Paper trial* card on the command centre.
+  * **Tests:**
+    * `scripts/test.sh`: ruff and mypy clean, **1235 passed** (31 deselected);
+    * `scripts/e2e.sh`: **15 passed**.
+  * **Owner actions for the forex side to count:**
+    * switch forex and gold to PAPER (Markets page; crypto is already PAPER);
+    * run the Exness demo trader 1.1 and the bridge on the PC.
+
+    Days without them are recorded as missing.
+  * **Also on record:** the allocation table (S2 at 30/40/50% crypto: 4.3%, 5.7% and
+    6.5% a year; worst drops 5.2%, 7.5% and 8.6%; 84, 566 and 1,175 frozen days). No
+    setting changed.
+  * **Next:** "Deploy". Then the trial runs on its own; checkpoint reports are on
+    2027-03-08 and 2027-06-06, then Phase 12 (the validation report).
+
 * **Deployed 2026-12-08 10:19 UTC** (owner: "Deploy"): Render dep-dcbti7m… is live, from
   deploy commit 8a432c6 (source ad6eb8a). It adds Phases 7-10: execution adapters, the
   Guardian, the command centre, and the three system fixes.

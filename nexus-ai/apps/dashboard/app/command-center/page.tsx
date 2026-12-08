@@ -89,6 +89,39 @@ function Checks({ d, empty }: { d: Any; empty: string }) {
   );
 }
 
+const GATE_LABEL: Record<string, string> = {
+  G1_net_return_positive: "Crypto net return above 0 (with trades)",
+  G2_max_drawdown_le_10pct: "Crypto worst drop at most 10%",
+  "G3_tracking_le_0.10": "Paper book follows the tested rule",
+  G4_integrity_zero: "No duplicate, unapproved, unprotected or unknown orders",
+  G5_completeness: "At least 95% of days recorded",
+  G6_rule_forward_gates: "The trend rule's own forward-test limits",
+};
+
+function Trial() {
+  const { data } = useApi<Any>("/paper-trial", 60_000);
+  if (!data) return null;
+  const e = data.evaluation;
+  const gate = (v: boolean | null) => v === null ? <Badge tone="muted">not yet measurable</Badge> : v ? <Badge tone="good">met so far</Badge> : <Badge tone="warn">not met so far</Badge>;
+  return (
+    <Card title="Paper trial (Phase 11)" actions={<Badge tone={e.verdict === "PASS" ? "good" : e.verdict === "FAIL" ? "bad" : "info"}>{e.verdict}</Badge>}>
+      <p className="mb-3 text-sm">
+        {data.started ? `Day ${data.trial_day} of ${data.protocol.days}` : `Starts ${data.protocol.start}`} · {e.days_recorded} days recorded · next checkpoint: day {e.next_checkpoint ?? "—"} · ends {data.protocol.last_day}. Pre-registered: nothing changes during the trial.
+      </p>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Crypto paper, since start" value={pct(e.crypto.return)} tone={e.crypto.return == null ? undefined : e.crypto.return < 0 ? "down" : "up"} hint={`${e.crypto.fills} fills · worst drop ${pct(e.crypto.max_drawdown)}`} />
+        <Stat label="Tracking of the rule" value={e.crypto.tracking_error == null ? DASH : num(e.crypto.tracking_error, 3)} hint="0 = the book follows the rule exactly" />
+        <Stat label="Forex demo, since start" value={pct(e.forex_demo.return)} hint={`observation only · ${e.forex_demo.days_synced} days synced`} />
+        <Stat label="Integrity incidents" value={(e.integrity.duplicate_orders + e.integrity.entries_without_approval + e.integrity.unprotected_positions + e.integrity.days_with_unknown_orders) || 0} hint={`kill switch ${e.integrity.kill_switch_engagements}× · Guardian critical ${e.integrity.guardian_critical}`} />
+      </div>
+      <ul className="mt-3 space-y-1 text-sm">
+        {Object.entries(e.gates).map(([k, v]) => <li key={k} className="flex flex-wrap items-center justify-between gap-2"><span>{GATE_LABEL[k] ?? k}</span>{gate(v as boolean | null)}</li>)}
+      </ul>
+      <p className="mt-3 text-xs text-muted">{e.note}</p>
+    </Card>
+  );
+}
+
 export default function CommandCenter() {
   const { data, error, loading } = useApi<Any>("/command-center", 30_000);
   const st = data?.status;
@@ -107,6 +140,8 @@ export default function CommandCenter() {
             <span>Risk state <strong>{st.risk_state ?? DASH}</strong></span>
             <span className="text-muted">updated {time(data.at)}</span>
           </div>
+
+          <Trial />
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Performance p={data.forex} title="Forex performance" href="/multi-asset/" />

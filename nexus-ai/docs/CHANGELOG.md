@@ -4,6 +4,36 @@ Newest first. Architectural decisions: docs/PLATFORM_ARCHITECTURE.md (ADR log).
 
 ## 2026-12-08
 
+- **Unified brief Phase 11: the simultaneous forex and crypto paper trial** (owner: "Phase
+  11"). Pre-registered before it starts (`docs/research/2026-12-08-paper-trial-
+  preregistration.md`).
+  * **Dates:** 180 days from 2026-12-09 00:00 UTC, with checkpoints at day 90
+    (2027-03-08) and day 180 (2027-06-06). Nothing is changed during the trial.
+  * **Crypto:** the deployed system (crypto swing trend through the orchestrator, the
+    risk book and the paper trader, 30% cap).
+  * **Forex and gold:** the Exness demo plans (gold volatility-control, EURUSD NQS-1).
+    Both failed their tests narrowly: observation only, never eligible for live.
+  * **Daily record** (`nexus_api.paper_trial`): append-only, one per closed day, written
+    by the Guardian worker. Missed days (deploy, outage) are rebuilt from stored data, up
+    to 14 days back. Each record holds:
+    * crypto equity, day-end positions (corrected for later fills), each coin's sleeve
+      weight against the trend rule's own weight, fills and execution intents;
+    * forex demo equity, sync hours and instructions;
+    * integrity counts: duplicate orders, entries without an approved proposal,
+      unprotected positions, unknown orders, kill-switch engagements, Guardian alerts.
+  * **Gates, judged at day 180:**
+    * G1 crypto net return > 0, with trades;
+    * G2 max drawdown <= 10%;
+    * G3 tracking <= 0.10;
+    * G4 zero integrity incidents;
+    * G5 >= 95% of days recorded;
+    * G6 the trend rule's own forward-test limits.
+    * A pass allows only a discussion of a small live pilot (owner, 2FA); nothing is
+      enabled.
+  * **Pages:** `GET /api/v1/paper-trial`, and a *Paper trial* card on the command centre.
+  * Also: an allocation table for the owner (the swing system at 30/40/50% crypto; no
+    setting changed).
+
 - **Unified brief Phase 10: historical and out-of-sample test of the integrated system**
   (owner: "Phase 10"). Pre-registered on 28 Nov before any run
   (`docs/research/2026-11-28-system-test-preregistration.md`); report in
