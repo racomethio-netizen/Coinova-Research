@@ -99,3 +99,47 @@ def test_no_signal_and_no_module_explanations():
         in v.reasons[0]
     gold = o.orchestrate(inp(symbol="XAUUSD", signals=(), covering=()))
     assert "no strategy module trades this instrument" in gold.reasons[0]
+
+
+def test_reducing_an_allocation_is_an_exit_not_a_short():
+    """Phase 10 fix: the swing module's sell lowers what the book holds. Entry blockers
+    do not stop it; only the market switch OFF and the kill switch do. Any other crypto
+    sell is still a short and refused."""
+    cut = o.Signal("crypto_swing_trend", -1, NOW - timedelta(hours=11), None, None, None,
+                   "forward_test", "target 0% vs held 60%", {"target": 0.0, "held": 0.6})
+    base = dict(market="crypto", symbol="BTC/USDT", signals=(cut,),
+                covering=("crypto_swing_trend",), market_switch="PAPER")
+    v = o.orchestrate(inp(**base))
+    assert v.action == o.SELL and v.module == "crypto_swing_trend" and v.side == -1
+    blocked = o.orchestrate(inp(**base, entries_allowed=False,
+                                event_risk={"blocked": True, "active": [{"title": "CPI"}]}))
+    assert blocked.action == o.SELL and blocked.blockers == []
+    assert any("do not stop reducing an allocation" in r for r in blocked.reasons)
+    assert o.orchestrate(inp(**base, kill_switch=True)).action == o.NO_TRADE
+    assert o.orchestrate(inp(**(base | {"market_switch": "OFF"}))).action == o.NO_TRADE
+    buy = o.Signal("crypto_swing_trend", 1, NOW - timedelta(hours=11), None, None, None,
+                   "forward_test", "", {"target": 0.6, "held": 0.0})
+    assert o.orchestrate(inp(**base | {"signals": (buy,)},
+                             entries_allowed=False)).action == o.NO_TRADE  # entries blocked
+    short = o.orchestrate(inp(market="crypto", symbol="ETH/USDT", signals=(sig(side=-1),),
+                              snapshot=SNAP | {"regime": "TRENDING_DOWN"}))
+    assert short.action == o.NO_TRADE and "short" in short.candidates[0]["why_not"][0]
+
+
+def test_swing_band_and_book_weights():
+    from decimal import Decimal as D
+
+    from nexus_api import orchestrator_worker as ow
+    from nexus_risk import portfolio_book as pb
+
+    assert ow.swing_side(0.6, 0.0) == 1 and ow.swing_side(0.0, 0.6) == -1
+    assert ow.swing_side(0.6, 0.55) == 0                    # inside the 20% band
+    assert ow.swing_side(0.005, 0.0) == 0                   # below the 1% floor
+    lim = pb.Limits(D("0.0025"), D("0.01"), D("0.025"), D("0.05"), 3, D("0.01"), D("0.30"),
+                    0.7)
+    pos = pb.Position("crypto_paper", "crypto", "BTC/USDT", 1, D("0.01"), D(60000), None,
+                      D(60000))
+    book = pb.Book((pb.Account("crypto_paper", "crypto", D(10_000), D(10_000), D(10_000),
+                               D(10_000), (pos,), True, "t"),), NOW)
+    assert ow.book_weights(book, lim) == {"BTCUSDT": 0.4}   # 600 USD of a 1,500 USD sleeve
+    assert ow.book_weights(pb.Book((), NOW), lim) == {}

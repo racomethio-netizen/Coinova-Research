@@ -22,6 +22,10 @@ Principles (as the crypto signal fusion, ``fusion.py``):
   * no trend or breakout module trades in a HIGH_VOLATILITY regime.
 * **Choice:** among the eligible candidates, the highest tested mean result after costs
   (expected net profitability) wins.
+* **Reducing an allocation is an exit, not an entry** (Phase 10 fix). A portfolio
+  module's sell lowers what the paper book holds; it is not a short.
+  * Only the market switch OFF or the kill switch stops it.
+  * The entry blockers (risk state, events, stale data, volume) do not.
 * **This is a proposal.** The independent risk engine and the execution layer still
   decide; nothing here sizes or places an order.
 """
@@ -145,6 +149,17 @@ def blockers(inp: Inputs, r: Rules = DEFAULT) -> list[str]:
     return b
 
 
+def hard_blockers(inp: Inputs) -> list[str]:
+    """The blockers that also stop reducing an allocation: the market switch OFF and the
+    kill switch."""
+    b = []
+    if inp.market_switch == "OFF":
+        b.append(f"{inp.market} switch is OFF")
+    if inp.kill_switch:
+        b.append("kill switch engaged")
+    return b
+
+
 def assess(sig: Signal, ev: ModuleEvidence | None, regime: str | None, now: datetime,
            market: str, r: Rules = DEFAULT) -> tuple[bool, list[str]]:
     """Whether one module signal may become a trade, with the reasons it may not."""
@@ -156,7 +171,8 @@ def assess(sig: Signal, ev: ModuleEvidence | None, regime: str | None, now: date
                    f"test: {res})")
     elif ev.mean_r is not None and ev.mean_r <= 0:
         why.append("tested mean result after costs is not positive")
-    if market == "crypto" and sig.side < 0:
+    reduction = ev is not None and ev.kind == "portfolio" and sig.side < 0
+    if market == "crypto" and sig.side < 0 and not reduction:
         why.append("spot crypto cannot sell short")
     if ev is None or ev.kind == "bracket":
         if sig.reward_risk is None or sig.reward_risk < r.min_reward_risk:
@@ -186,8 +202,14 @@ def orchestrate(inp: Inputs, r: Rules = DEFAULT) -> Verdict:
         if ok and ev is not None:
             eligible.append((ev.mean_r if ev.mean_r is not None else 0.0, sig, ev))
     if v.blockers:
-        v.reasons.append("NO_TRADE: " + "; ".join(v.blockers))
-        return v
+        exits = [e for e in eligible if e[2].kind == "portfolio" and e[1].side < 0]
+        if hard_blockers(inp) or not exits:
+            v.reasons.append("NO_TRADE: " + "; ".join(v.blockers))
+            return v
+        v.reasons.append("entry blockers do not stop reducing an allocation: "
+                         + "; ".join(v.blockers))
+        v.blockers = []
+        eligible = exits
     if not eligible:
         if not inp.covering:
             v.reasons.append("no strategy module trades this instrument")

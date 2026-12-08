@@ -68,11 +68,15 @@ class Variant:
     reductions_under_kill: bool = False   # S3 what-if
     cost_multiplier: float = 1.0
     owner_clears: bool = True
+    # Defect 1 as built (commit ada327f): a crypto sell was refused as a short, and any
+    # entry blocker blocked it too. The orchestrator has been fixed since, so S1 applies
+    # that old rule here; ``as_built_check`` shows it reproduces the recorded S1 run.
+    as_built_orchestrator: bool = False
 
 
 VARIANTS = {
-    "S1": Variant("S1"),
-    "S1_never": Variant("S1_never", owner_clears=False),
+    "S1": Variant("S1", as_built_orchestrator=True),
+    "S1_never": Variant("S1_never", owner_clears=False, as_built_orchestrator=True),
     "S2": Variant("S2", True, True),
     "S2x2": Variant("S2x2", True, True, cost_multiplier=2.0),
     "S2_never": Variant("S2_never", True, True, owner_clears=False),
@@ -272,9 +276,14 @@ def run_system(bars: dict[str, pd.DataFrame], var: Variant) -> dict[str, Any]:
                                   "forward_test", meta={"target": t, "held": held})
                 snap = {"as_of": now.isoformat(), "session": "open",
                         "liquidity": {"quote_volume_24h": float(qv[s].loc[prev])}}
-                v = orch.orchestrate(orch.Inputs(PAIR[s], "crypto", now, snap, None, "PAPER",
-                                                 kill_for_orch, allowed, (sig,),
-                                                 {ow.SWING: ev}, (ow.SWING,)))
+                inputs = orch.Inputs(PAIR[s], "crypto", now, snap, None, "PAPER",
+                                     kill_for_orch, allowed, (sig,), {ow.SWING: ev},
+                                     (ow.SWING,))
+                if var.as_built_orchestrator and side < 0:
+                    old_why = orch.blockers(inputs) or ["spot crypto cannot sell short"]
+                    blocks[f"orchestrator: {'; '.join(old_why)}"[:120]] += 1
+                    continue
+                v = orch.orchestrate(inputs)
                 if v.action == orch.NO_TRADE:
                     why = "; ".join(v.blockers) or "; ".join(
                         w for cnd in v.candidates for w in cnd["why_not"])

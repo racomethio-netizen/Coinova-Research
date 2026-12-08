@@ -445,15 +445,17 @@ class TradingEngine:
             return                                        # retried until it expires
         rules = await self.adapters[code].market_rules(it.symbol)
         details: dict[str, Any] = {"strategy": it.module, "intent": it.client_id}
-        position_id = None
-        if reduce:
+        position_id, held = None, ZERO
+        if it.kind == "allocation":   # a coin is ONE position: buys add to it, sells reduce it
             with transaction(self.factory) as s:
                 pos = s.scalar(select(models.Position).join(
                     models.TradingPair, models.TradingPair.id == models.Position.pair_id).where(
                     models.Position.portfolio_id == self.portfolio_id,
-                    models.Position.status == "open", models.TradingPair.symbol == it.symbol))
+                    models.Position.status == "open", models.TradingPair.symbol == it.symbol)
+                    .order_by(models.Position.id).limit(1))
                 held = pos.quantity if pos is not None else ZERO
                 position_id = pos.id if pos is not None else None
+        if reduce:
             if position_id is None:
                 self._intent_update(it.id, "closed", "nothing held to reduce", status="closed")
                 return

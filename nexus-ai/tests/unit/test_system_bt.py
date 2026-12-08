@@ -39,6 +39,14 @@ def test_as_built_never_sells(runs):
     assert s1["days"][-1]["rule_BTCUSDT"] < 0.05      # while the rule is out
 
 
+def test_fixed_system_follows_the_rule(runs):
+    s1, s2 = runs["S1"], runs["S2"]
+    assert any(o["side"] == "sell" for o in s2["orders"])
+    last2 = s2["days"][-1]
+    assert last2["w_BTCUSDT"] < 0.05 and last2["rule_BTCUSDT"] < 0.05   # out with the rule
+    assert last2["equity"] > s1["days"][-1]["equity"]
+
+
 def test_every_fill_comes_after_its_decision_and_the_kill_switch_engages(runs):
     for r in runs.values():
         assert all(o["filled_on"] > o["decided_on"] for o in r["orders"])

@@ -1536,3 +1536,39 @@ async def test_execution_intent_lifecycle_in_the_paper_book(
     assert got[ids[0]].events[-1]["detail"] == "kill switch engaged"
     assert got[ids[1]].status == "closed"                  # a reduction is never blocked
     assert got[ids[1]].events[-1]["detail"] == "nothing held to reduce"
+
+
+
+async def test_an_allocation_is_one_position_that_buys_add_to_and_sells_reduce(
+        engine_setup: tuple[Any, ...]) -> None:
+    """Phase 10 fix: every allocation buy used to open a new position row, so the
+    3-position limit stopped the swing module after three fills. A coin is now one
+    position: buys add to it, a reduction sells from it."""
+    from nexus_execution import intents as ix
+
+    eng, factory, _, _ = engine_setup
+    eng.bootstrap()
+
+    async def run(side: int, usd: int) -> None:
+        with transaction(factory) as s:
+            it = ix.create(s, venue="crypto_paper", market="crypto", symbol="BTC/USDT",
+                           side=side, kind="allocation", module="crypto_swing_trend",
+                           now=utcnow(), notional_usd=D(usd))
+            assert it is not None
+        for _ in range(3):
+            await eng.execute_intents(True, "")
+
+    def open_positions() -> list[models.Position]:
+        with transaction(factory) as s:
+            rows = list(s.scalars(select(models.Position).where(
+                models.Position.status == "open")))
+            s.expunge_all()
+            return rows
+
+    await run(1, 600)
+    await run(1, 300)
+    (pos,) = open_positions()                              # one position, not two
+    assert D("0.0149") < pos.quantity < D("0.0151")        # 900 USD at about 60,000
+    await run(-1, 300)
+    (after,) = open_positions()
+    assert after.id == pos.id and D("0.0099") < after.quantity < D("0.0101")

@@ -105,10 +105,34 @@ def evidence(rows: list[Any]) -> dict[str, orch.ModuleEvidence]:
     return out
 
 
-def swing_signals(s: Any, now: datetime) -> dict[str, orch.Signal]:
-    """The crypto swing module's stance per coin from its latest forward-test day: buy
-    when its target allocation is above what it holds by more than its band, sell when
-    below. A record older than 26 hours gives no signal."""
+def swing_side(target: float, held: float) -> int:
+    """The swing module's band rule: buy (+1) when its target is above what is held by
+    more than the band (20% of the larger, at least 1% of the sleeve), sell (-1) when
+    below, else 0."""
+    if abs(target - held) > max(SWING_BAND * max(target, held), 0.01):
+        return 1 if target > held else -1
+    return 0
+
+
+def book_weights(book: Any, lim: Any) -> dict[str, float]:
+    """What the crypto paper BOOK holds per coin, as a fraction of the coin's sleeve
+    (30% spot cap x equity / 2), keyed like the forward test (``BTCUSDT``)."""
+    acct = book.account("crypto_paper")
+    if acct is None or acct.equity <= 0:
+        return {}
+    sleeve = float(lim.max_spot_crypto_exposure * acct.equity / 2)
+    out: dict[str, float] = {}
+    for q in acct.positions:
+        key = q.symbol.replace("/", "")
+        out[key] = out.get(key, 0.0) + float(q.notional_usd()) / sleeve
+    return out
+
+
+def swing_signals(s: Any, now: datetime, held: dict[str, float]) -> dict[str, orch.Signal]:
+    """The crypto swing module's stance per coin: its latest forward-test day gives the
+    target; ``held`` is what the paper BOOK holds (``book_weights``), so a missed order is
+    caught up on the next cycle (Phase 10 fix: it used to compare with the forward test's
+    own holdings). A record older than 26 hours gives no signal."""
     from nexus_backtest.trend_paper import RUN
     from nexus_db import models
     from sqlalchemy import select
@@ -123,13 +147,12 @@ def swing_signals(s: Any, now: datetime) -> dict[str, orch.Signal]:
         return {}
     out = {}
     for sym, target in (row.data.get("targets") or {}).items():
-        held = float((row.data.get("weights") or {}).get(sym, 0.0))
-        t = float(target)
-        if abs(t - held) > max(SWING_BAND * max(t, held), 0.01):
-            side = 1 if t > held else -1
+        t, h = float(target), float(held.get(sym, 0.0))
+        side = swing_side(t, h)
+        if side:
             out[sym] = orch.Signal(SWING, side, close, None, None, None, "forward_test",
-                                   f"trend rule target {t:.0%} of its sleeve vs {held:.0%} "
-                                   "held", {"target": t, "held": held})
+                                   f"trend rule target {t:.0%} of its sleeve vs {h:.0%} held "
+                                   "by the paper book", {"target": t, "held": h})
     return out
 
 
@@ -267,7 +290,8 @@ def step_sync(factory: Any, cache: FrameCache, settings: Settings, killed_redis:
         ev = evidence(list(s.scalars(select(models.StrategyModule))))
         switches = repo.market_autonomy_db_state(s)
         killed = killed_redis or repo.kill_switch_db_state(s) is not None
-        swing = swing_signals(s, now)
+        book = pr.build_book(s, demo, now)
+        swing = swing_signals(s, now, book_weights(book, lim))
         observed = observer_signals(s, now)
         last = {sym: at for sym, at in s.execute(
             select(models.OrchestratorDecision.symbol,
@@ -307,7 +331,6 @@ def step_sync(factory: Any, cache: FrameCache, settings: Settings, killed_redis:
             v = orch.orchestrate(inp)
             decided.append((v, {k: snap.get(k) for k in (
                 "price", "as_of", "session", "regime", "liquidity", "volatility")}))
-        book = pr.build_book(s, demo, now)
         corr = pr.correlations(daily)
         checks, pause = pb.portfolio_checks(book, lim, kill_switch=killed)
         op = opmode.parse((repo.operating_mode_db_state(s) or {}).get("mode"))
